@@ -1,0 +1,104 @@
+Docker Networking 
+Docker networking is the system that allows Docker containers to communicate with each other.with the Docker host, and with the outside world.
+When you create a container, Docker gives it its own isolated network environment.This means each container has its own IP address and network interfaces.
+
+Core Pieces = The building blocks :
+These are Linux features that Docker uses behind the scenes to make networking possible:
+Network namespaces → Give each container its own “mini internet bubble.”
+veth pairs → Virtual cables to connect the container’s bubble to the host.
+iptables → Firewall rules on the host to decide who can talk to whom.
+
+Network Types (bridge, host, none) = The designs or modes :
+These are network configurations you can choose when starting a container.
+bridge → Default mode (containers get private IPs and connect through Docker’s virtual switch). -->like a box that has some conatiner and they are connecting to the same network.
+host → No isolation, container just uses host’s network. -->thay are connecting to the host and no need port mapping its like running a program on our system
+none → No network at all. --> no connecting to any network 
+overlay → Overlay networks connect multiple Docker daemons together. --> connecting some container from some system together
+macvlan → gives containers their own MAC address, making them appear as physical devices on the LAN.
+
+What is a VLAN?
+A VLAN (Virtual Local Area Network) is a way to logically segment a physical network into multiple isolated networks.
+Devices on different VLANs cannot communicate directly unless routed through a router/firewall.
+Common in data centers and enterprise networks for isolating traffic (e.g., dev/test/prod).
+
+Where VLANs Fit in Docker
+Docker itself does not manage VLANs directly.
+If you want your containers to join a specific VLAN in your physical network, you usually use the macvlan driver.
+This allows you to map a container to a sub-interface (like eth0.100 for VLAN 100).
+Then, the container gets an IP directly on that VLAN and can talk to other devices on the same VLAN as if it were a physical machine.
+
+Difference between macvlan and overlay : overlay creates a virtual machine and connect some conatainer in different systems or servers that are realted together but macvlan get the macand ip address like system and can connect to any system in this netwoek and just workd on server.
+
+Multi-stage builds
+With multi-stage builds, you use multiple FROM statements in your Dockerfile. Each FROM instruction can use a different base, and each of them begins a new stage of the build. You can selectively copy artifacts from one stage to another, leaving behind everything you don't want in the final image. --> The end result is a tiny production image with nothing but the binary inside. None of the build tools required to build the application are included in the resulting image.
+
+Name your build stages :
+By default, the stages aren't named, and you refer to them by their integer number, starting with 0 for the first FROM instruction. However, you can name your stages, by adding an AS <NAME> to the FROM instruction. This example improves the previous one by naming the stages and using the name in the COPY instruction. This means that even if the instructions in your Dockerfile are re-ordered later, the COPY doesn't break.
+
+How multi-stage build flows:
+Docker starts from the first FROM.
+Executes all commands in that stage.
+If you name it with AS, the resulting filesystem snapshot can be referenced.
+Docker moves to the next FROM stage.
+You can selectively copy artifacts from previous stages.
+
+Stage 1 (build):
+  ┌─────────────┐
+  │  node + src │
+  │ npm run build│
+  └─────┬───────┘
+        │ dist/
+        ▼
+Stage 2 (runtime):
+  ┌─────────────┐
+  │ nginx only  │
+  │ copy dist/  │
+  └─────────────┘
+
+Practical benefits :
+No build tools in production: final image is tiny.
+Faster deployments: smaller images → faster pull.
+Cleaner workflow: you can separate compilation, testing, and deployment in stages.
+Reusability: can reference any stage multiple times if needed.
+
+Types of Volumes:
+We can store data with docker on our host machine in two ways.
+1.Volumes
+2.Bind Mounts
+
+Volumes:
+Volumes are usually managed by docker on our host machine on linux at this
+path (/var/lib/docker/volumes/).We can create two types of volume in docker. Further we have two types of volumes in docker.
+1.Named Volumes : Named volumes cannot be mentioned in docker image . Named volume does not get remove on removal of a container. Named volumes can be used with multiple containers. We can create named volumes like this: 
+- docker volume <name>  ... then we can use this volume name in running countainer with -v
+if the <volumeName> you have mentioned exists, docker will use that volume, if it doesn't not exist then docker will create a volume based on this name and will run your container withit.
+2.Unnamed Volumes (Anonymous volumes) : Unnamed volumes can be mentioned in docker image and are good to use if the data is only going to be used by current container only. Whenever the container gets removed unnamed volumes associated with will also gets removed. We can create unnamed volumes while run a container like this .
+and no need to create like named volume.
+
+Bind Mounts:
+Bind mounts can be stored anywhere on the host system and are editable and accessible. When we use a bind mount a file or directory on the host machine is mounted into a container. The file or directory is mentioned by its full path on host machine. The file or directory which we are using to mount into container does not have to be already existed. It will be created by docker if it doesn't exists.
+
+eparating a user’s home directory from the root directory : because 
+
+*dist directory : This directory  usually contains the ready-to-use or ready-to-publish versions of a program or project.
+The files inside dist are typically compiled, packaged, or executable, not the raw source code.
+
+*.config : directory is a special hidden folder in a user’s home directory that stores configuration files for applications.
+Examples:
+Desktop apps:Firefox, VS Code, or GIMP store their settings in ~/.config.
+CLI tools:Tools like npm, git, or htop may store configuration files here.
+-cd ~/.config
+
+
+
+
+
+
+
+
+
+
+
+
+
+
